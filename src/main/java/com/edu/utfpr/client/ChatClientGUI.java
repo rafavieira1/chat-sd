@@ -93,7 +93,7 @@ public class ChatClientGUI extends JFrame {
                 try {
                     chatClient.sendMessage(message, inputPanel);
                 } catch (RemoteException ex) {
-                    ex.printStackTrace();
+                    JOptionPane.showMessageDialog(inputPanel, "Erro ao enviar mensagem: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
                 }
             }
             textField.setText("");
@@ -110,9 +110,8 @@ public class ChatClientGUI extends JFrame {
             try {
                 chatClient.sendFile(selectedFile);
                 JOptionPane.showMessageDialog(frame, "Arquivo enviado com sucesso!", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
-            } catch (IOException ex) {
+            } catch (RemoteException ex) {
                 JOptionPane.showMessageDialog(frame, "Erro ao enviar o arquivo: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
-                ex.printStackTrace();
             }
         }
     }

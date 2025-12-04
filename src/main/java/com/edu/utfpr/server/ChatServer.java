@@ -17,6 +17,8 @@ import java.rmi.NotBoundException;
 import java.rmi.RemoteException;
 import java.rmi.server.UnicastRemoteObject;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -25,6 +27,11 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 public class ChatServer extends UnicastRemoteObject implements IChatServer {
+    private static final Logger LOGGER = Logger.getLogger(ChatServer.class.getName());
+    private static final int RMI_REGISTRY_PORT = 1099;
+    private static final String DEFAULT_HOST = "localhost";
+    private static final String DEFAULT_SERVICE_NAME = "GroupChatService";
+    
     private final Vector<User> users;
     private final Map<String, String> userCredentials = new HashMap<>();
     private final List<Chat> groups = new ArrayList<>();
@@ -37,8 +44,8 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
 
     public static void main(String[] args) {
         startRMIRegistry();
-        String hostName = "localhost";
-        String serviceName = "GroupChatService";
+        String hostName = DEFAULT_HOST;
+        String serviceName = DEFAULT_SERVICE_NAME;
 
         if (args.length == 2) {
             hostName = args[0];
@@ -48,18 +55,18 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
         try {
             ChatServer server = new ChatServer();
             Naming.rebind("rmi://" + hostName + "/" + serviceName, server);
-            System.out.println("Servidor RMI WhatsUI executando...");
+            LOGGER.info("Servidor RMI WhatsUI executando...");
         } catch (Exception e) {
-            System.out.println("Erro na inicialização do servidor");
+            LOGGER.log(Level.SEVERE, "Erro na inicialização do servidor", e);
         }
     }
 
     public static void startRMIRegistry() {
         try {
-            java.rmi.registry.LocateRegistry.createRegistry(1099);
-            System.out.println("Servidor RMI online");
+            java.rmi.registry.LocateRegistry.createRegistry(RMI_REGISTRY_PORT);
+            LOGGER.info("Servidor RMI online");
         } catch (RemoteException e) {
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Erro ao iniciar registro RMI", e);
         }
     }
 

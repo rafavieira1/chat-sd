@@ -50,12 +50,11 @@ public class NewGroupDialog {
                 try {
                     chatClient.createChatGroup(groupName, chatClient.userName, radioRamdom);
                 } catch (RemoteException e1) {
-                    e1.printStackTrace();
-                    JOptionPane.showMessageDialog(dialog, "Erro ao criar grupo!", "Error",
+                    JOptionPane.showMessageDialog(dialog, "Erro ao criar grupo: " + e1.getMessage(), "Erro",
                             JOptionPane.ERROR_MESSAGE);
                     dialog.dispose();
+                    return;
                 }
-                System.out.println("Group " + groupName + " Criado!");
                 JOptionPane.showMessageDialog(dialog, "Grupo " + groupName + " Criado!", "Sucesso",
                         JOptionPane.INFORMATION_MESSAGE);
                 dialog.dispose();

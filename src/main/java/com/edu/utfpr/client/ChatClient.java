@@ -20,8 +20,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class ChatClient extends UnicastRemoteObject implements IChatClient {
+    private static final Logger LOGGER = Logger.getLogger(ChatClient.class.getName());
     private final String hostName = "localhost";
     private final List<Consumer<List<User>>> changeUserListListeners = new ArrayList<>();
     private final List<Consumer<List<Chat>>> changeGroupListListeners = new ArrayList<>();
@@ -83,7 +86,7 @@ public class ChatClient extends UnicastRemoteObject implements IChatClient {
 
     @Override
     public void receiveFile(String sender, String fileName, byte[] fileData, int length) throws RemoteException {
-        System.out.println("Recebendo arquivo '" + fileName + "' de " + sender + " (" + length + " bytes)");
+        LOGGER.info(String.format("Recebendo arquivo '%s' de %s (%d bytes)", fileName, sender, length));
 
         File downloadDir = new File("downloads");
         if (!downloadDir.exists()) {
@@ -94,7 +97,7 @@ public class ChatClient extends UnicastRemoteObject implements IChatClient {
 
         try (FileOutputStream fos = new FileOutputStream(receivedFile)) {
             fos.write(fileData, 0, length);
-            System.out.println("Arquivo salvo em: " + receivedFile.getAbsolutePath());
+            LOGGER.info("Arquivo salvo em: " + receivedFile.getAbsolutePath());
 
             String fileMessage = sender + " enviou um arquivo: " + fileName;
             Messages message = new Messages(new User(sender, null), fileMessage);
@@ -118,7 +121,7 @@ public class ChatClient extends UnicastRemoteObject implements IChatClient {
             });
 
         } catch (IOException e) {
-            System.err.println("Erro ao salvar o arquivo: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Erro ao salvar o arquivo", e);
         }
     }
 
@@ -135,8 +138,8 @@ public class ChatClient extends UnicastRemoteObject implements IChatClient {
                 JOptionPane.showMessageDialog(null, "Abrir arquivos não é suportado neste sistema!", "Erro", JOptionPane.ERROR_MESSAGE);
             }
         } catch (IOException ex) {
+            LOGGER.log(Level.SEVERE, "Erro ao abrir o arquivo", ex);
             JOptionPane.showMessageDialog(null, "Erro ao abrir o arquivo: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
         }
     }
 

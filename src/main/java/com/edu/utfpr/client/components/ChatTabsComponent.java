@@ -56,7 +56,7 @@ public class ChatTabsComponent extends JPanel {
                     try {
                         chatClient.setCurrentChat(chat);
                     } catch (RemoteException ex) {
-                        ex.printStackTrace();
+                        JOptionPane.showMessageDialog(ChatTabsComponent.this, "Erro ao selecionar chat: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
                     }
                     tabbedPane.setSelectedIndex(0);
                 }
@@ -80,7 +80,7 @@ public class ChatTabsComponent extends JPanel {
                         chatClient.createPrivateChat(user.getName());
                         tabbedPane.setSelectedIndex(0);
                     } catch (RemoteException ex) {
-                        ex.printStackTrace();
+                        JOptionPane.showMessageDialog(ChatTabsComponent.this, "Erro ao criar chat privado: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
                     }
                 }
             }
@@ -117,8 +117,7 @@ public class ChatTabsComponent extends JPanel {
                                     JOptionPane.INFORMATION_MESSAGE);
                         }
                     } catch (RemoteException ex) {
-                        ex.printStackTrace();
-                        JOptionPane.showMessageDialog(tabbedPane, "Erro ao processar solicitação.", "Error",
+                        JOptionPane.showMessageDialog(tabbedPane, "Erro ao processar solicitação: " + ex.getMessage(), "Erro",
                                 JOptionPane.ERROR_MESSAGE);
                     }
                 }
