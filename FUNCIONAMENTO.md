@@ -1,8 +1,34 @@
-# WhatsUT - Sistema de Chat Distribuído com RMI
+# WhatsUT - Como Executar
 
-## 🌟 Como Funciona? (Explicação Simples)
+## Comandos para rodar o programa
 
-Imagine que você está usando o WhatsApp. O WhatsUT funciona de forma parecida, mas foi desenvolvido como um projeto educacional para entender como programas conversam pela internet.
+### 1️⃣ Compilar o projeto
+```powershell
+cd "e:\UTFPR\Atuais\Sistemas Distribuidos\Trabalho RMI\Trabalho_RMI-master"
+$env:JAVA_HOME="C:\Users\Rafa\.jdk\jdk-21.0.8"
+& "C:\Users\Rafa\.maven\maven-3.9.11\bin\mvn.cmd" clean compile
+```
+
+### 2️⃣ Iniciar o servidor (executar em um terminal)
+```powershell
+cd "e:\UTFPR\Atuais\Sistemas Distribuidos\Trabalho RMI\Trabalho_RMI-master"
+$env:JAVA_HOME="C:\Users\Rafa\.jdk\jdk-21.0.8"
+& "$env:JAVA_HOME\bin\java.exe" -cp "target\classes;C:\Users\Rafa\.m2\repository\org\projectlombok\lombok\1.18.42\lombok-1.18.42.jar;C:\Users\Rafa\.m2\repository\com\formdev\flatlaf\3.4.1\flatlaf-3.4.1.jar" com.edu.utfpr.server.ChatServer
+```
+
+### 3️⃣ Iniciar o cliente (executar em outro terminal)
+```powershell
+cd "e:\UTFPR\Atuais\Sistemas Distribuidos\Trabalho RMI\Trabalho_RMI-master"
+$env:JAVA_HOME="C:\Users\Rafa\.jdk\jdk-21.0.8"
+& "$env:JAVA_HOME\bin\java.exe" -cp "target\classes;C:\Users\Rafa\.m2\repository\org\projectlombok\lombok\1.18.42\lombok-1.18.42.jar;C:\Users\Rafa\.m2\repository\com\formdev\flatlaf\3.4.1\flatlaf-3.4.1.jar" com.edu.utfpr.client.LoginAndRegisterGUI
+```
+
+---
+
+## 📝 Observações:
+- Execute o **servidor** primeiro (comando 2)
+- Depois execute um ou mais **clientes** (comando 3) em terminais separados
+- Só é necessário compilar (comando 1) quando houver alterações no código
 
 ### A Ideia Básica
 
