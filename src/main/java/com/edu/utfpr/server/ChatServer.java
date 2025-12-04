@@ -193,7 +193,7 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
                 if (chat.members.size() > 1) {
                     int indexUser = chat.members.indexOf(currentUser);
                     chat.members.remove(indexUser);
-                    chat.admin = chat.members.get(0);
+                    chat.admin = chat.members.getFirst();
                     newMessage = new Messages(currentUser, "Saiu do grupo!");
                     chat.messages.add(newMessage);
                     newMessage2 = new Messages(chat.admin, chat.admin.name + " é o novo administrador do grupo!");
