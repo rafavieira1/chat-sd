@@ -208,12 +208,31 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
                     updatePublicGroupList();
                     updateMyChatsList(currentUser);
                 } else {
+                    // Último membro (admin) saindo - deleta o grupo
                     groups.remove(chat);
                     updatePublicGroupList();
                     updateMyChatsList(currentUser);
                 }
             } else {
+                // Admin saiu e grupo deve ser deletado
+                String groupName = chat.name;
+                List<User> membersToNotify = new ArrayList<>(chat.members);
+                
+                // Remove o grupo
                 groups.remove(chat);
+                privateGroups.remove(chat);
+                
+                // Notifica todos os membros que o grupo foi excluído
+                for (User member : membersToNotify) {
+                    if (!member.equals(currentUser) && member.getClient() != null) {
+                        try {
+                            member.getClient().notifyGroupDeleted(groupName, "O administrador " + currentUser.name + " saiu e o grupo foi encerrado.");
+                        } catch (RemoteException e) {
+                            LOGGER.log(Level.WARNING, "Erro ao notificar membro sobre grupo deletado", e);
+                        }
+                    }
+                }
+                
                 updatePublicGroupList();
                 updateMyChatsList(currentUser);
             }

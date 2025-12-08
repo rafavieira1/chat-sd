@@ -26,4 +26,6 @@ public interface IChatClient extends Remote {
 
     void notifyUserAccepted(String groupName) throws RemoteException;
 
+    void notifyGroupDeleted(String groupName, String reason) throws RemoteException;
+
 }

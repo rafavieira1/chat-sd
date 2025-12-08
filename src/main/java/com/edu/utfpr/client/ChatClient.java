@@ -225,6 +225,26 @@ public class ChatClient extends UnicastRemoteObject implements IChatClient {
         });
     }
 
+    @Override
+    public void notifyGroupDeleted(String groupName, String reason) throws RemoteException {
+        SwingUtilities.invokeLater(() -> {
+            // Limpa o chat atual se for o grupo deletado
+            if (currentChat != null && currentChat.getName().equals(groupName)) {
+                currentChat = null;
+                for (Consumer<Chat> listener : changeCurrentChatListeners) {
+                    listener.accept(null);
+                }
+            }
+            
+            JOptionPane.showMessageDialog(
+                    null,
+                    "O grupo \"" + groupName + "\" foi excluído.\n" + reason,
+                    "Grupo Excluído",
+                    JOptionPane.WARNING_MESSAGE
+            );
+        });
+    }
+
     public void sendFile(File file) throws RemoteException {
         if (currentChat == null) {
             System.err.println("Nenhum chat selecionado.");
