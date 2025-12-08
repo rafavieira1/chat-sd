@@ -1,5 +1,17 @@
 package com.edu.utfpr.client;
 
+// ========================================
+// INTERFACE PRINCIPAL DO CLIENTE
+// ========================================
+// Esta é a tela principal do WhatsUT após o login.
+// Responsável por:
+// - Exibir as 3 abas: Meus Chats, Usuários Online, Grupos Públicos
+// - Renderizar mensagens de texto e arquivos
+// - Enviar mensagens e arquivos
+// - Criar novos grupos públicos
+// - Processar comandos: /help, /members, /exit, /invites, /accept, /ban
+// ========================================
+
 import com.edu.utfpr.client.components.ChatRenderComponent;
 import com.edu.utfpr.client.components.ChatTabsComponent;
 import com.edu.utfpr.client.components.NewGroupDialog;
@@ -11,6 +23,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.rmi.RemoteException;
 
+/**
+ * Interface gráfica principal do cliente WhatsUT.
+ * Estrutura: Painel esquerdo (3 abas) + Painel central (chat ativo).
+ */
 public class ChatClientGUI extends JFrame {
     protected final JFrame frame;
     private final ChatClient chatClient;

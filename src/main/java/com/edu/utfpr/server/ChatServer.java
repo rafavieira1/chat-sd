@@ -1,11 +1,25 @@
 package com.edu.utfpr.server;
 
+// ========================================
+// SERVIDOR RMI - NÚCLEO DO SISTEMA
+// ========================================
+// Este é o componente central da aplicação WhatsUT.
+// Responsável por:
+// - Gerenciar todos os usuários conectados
+// - Criar e administrar grupos públicos e chats privados
+// - Distribuir mensagens e arquivos entre clientes
+// - Validar autenticação com criptografia BCrypt
+// - Notificar clientes através de callbacks RMI
+// ========================================
+
 import com.edu.utfpr.client.IChatClient;
 import com.edu.utfpr.core.entities.Chat;
 import com.edu.utfpr.core.entities.Messages;
 import com.edu.utfpr.core.entities.User;
 import com.edu.utfpr.core.exceptions.InvalidUserOrPasswordException;
 import com.edu.utfpr.core.exceptions.UserAlreadyRegisteredException;
+import com.edu.utfpr.core.security.PasswordEncryption;
+import com.formdev.flatlaf.FlatLightLaf;
 
 import java.awt.BorderLayout;
 import java.awt.Frame;
@@ -25,42 +39,96 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
+/**
+ * Servidor RMI principal do WhatsUT.
+ * Gerencia toda a lógica de negócio: usuários, grupos, mensagens e autenticação.
+ */
 public class ChatServer extends UnicastRemoteObject implements IChatServer {
     private static final Logger LOGGER = Logger.getLogger(ChatServer.class.getName());
-    private static final int RMI_REGISTRY_PORT = 1099;
+    private static final int RMI_REGISTRY_PORT = 1099; // Porta padrão do RMI
     private static final String DEFAULT_HOST = "localhost";
     private static final String DEFAULT_SERVICE_NAME = "GroupChatService";
     
-    private final Vector<User> users;
-    private final Map<String, String> userCredentials = new HashMap<>();
-    private final List<Chat> groups = new ArrayList<>();
-    private final List<Chat> privateGroups = new ArrayList<>();
+    // Estruturas de dados principais
+    private final Vector<User> users;                    // Usuários conectados (thread-safe)
+    private final Map<String, String> userCredentials;   // Login -> Senha criptografada (BCrypt)
+    private final List<Chat> groups;                     // Grupos públicos
+    private final List<Chat> privateGroups;              // Chats privados (1-1)
+    private final ServerConfig config;                   // Configurações do servidor
+    private static ChatServerGUI serverGUI;              // Interface gráfica do servidor
 
+    /**
+     * Construtor do servidor.
+     * Inicializa as estruturas de dados e carrega configurações.
+     */
     public ChatServer() throws RemoteException {
         super();
         users = new Vector<>(10, 1);
+        userCredentials = new HashMap<>();
+        groups = new ArrayList<>();
+        privateGroups = new ArrayList<>();
+        config = new ServerConfig();
     }
 
+    /**
+     * Método principal - Inicializa o servidor RMI.
+     * IMPORTANTE PARA APRESENTAÇÃO:
+     * 1. Aplica tema moderno FlatLaf
+     * 2. Cria registro RMI na porta 1099
+     * 3. Registra serviço no RMI Registry
+     * 4. Inicializa interface gráfica do servidor
+     */
     public static void main(String[] args) {
-        startRMIRegistry();
-        String hostName = DEFAULT_HOST;
-        String serviceName = DEFAULT_SERVICE_NAME;
-
-        if (args.length == 2) {
-            hostName = args[0];
-            serviceName = args[1];
+        // 1️⃣ Configura o tema visual moderno (FlatLaf)
+        try {
+            UIManager.setLookAndFeel(new FlatLightLaf());
+        } catch (Exception e) {
+            LOGGER.warning("Não foi possível aplicar o tema FlatLaf");
         }
-
+        
+        // 2️⃣ Inicia o RMI Registry na porta 1099
+        startRMIRegistry();
+        
         try {
             ChatServer server = new ChatServer();
+            ServerConfig config = server.config;
+            
+            // Carrega configurações (host e nome do serviço)
+            String hostName = config.getHost();
+            String serviceName = config.getServiceName();
+
+            // Permite passar host e nome do serviço via argumentos
+            if (args.length == 2) {
+                hostName = args[0];
+                serviceName = args[1];
+            }
+
+            final String finalHostName = hostName;
+            final String finalServiceName = serviceName;
+
+            // 3️⃣ Registra o serviço RMI (clientes se conectam a este nome)
             Naming.rebind("rmi://" + hostName + "/" + serviceName, server);
             LOGGER.info("Servidor RMI WhatsUI executando...");
+            
+            // 4️⃣ Inicializa a GUI moderna do servidor (Dashboard, Usuários, Grupos, Logs)
+            SwingUtilities.invokeLater(() -> {
+                serverGUI = new ChatServerGUI(server, config);
+                serverGUI.setVisible(true);
+                serverGUI.addLog("Servidor iniciado em " + finalHostName + ":" + config.getPort());
+                serverGUI.addLog("Serviço RMI registrado como: " + finalServiceName);
+            });
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Erro na inicialização do servidor", e);
         }
     }
 
+    /**
+     * Cria o RMI Registry na porta 1099.
+     * Registry = "catálogo" onde serviços RMI são registrados e clientes os encontram.
+     */
     public static void startRMIRegistry() {
         try {
             java.rmi.registry.LocateRegistry.createRegistry(RMI_REGISTRY_PORT);
@@ -70,32 +138,56 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
         }
     }
 
+    /**
+     * MÉTODO RMI: Cria um novo grupo público.
+     * IMPORTANTE PARA APRESENTAÇÃO:
+     * - Gera GUID único para o grupo
+     * - Define o criador como administrador
+     * - exitAdminMethodRandom: true = escolhe novo admin ao sair | false = deleta grupo
+     * - Notifica todos os clientes sobre o novo grupo
+     * - Registra log na GUI do servidor
+     */
     @Override
     public void createChatGroup(String chatName, String creatorUsername, boolean exitAdminMethodRandom)
             throws RemoteException {
+        // Busca usuário criador
         User creator = users.stream().filter(user -> user.getName().equals(creatorUsername)).findFirst().orElse(null);
 
+        // Gera ID único para o grupo
         UUID guid = UUID.randomUUID();
 
+        // Cria objeto Chat (grupo)
         Chat chat = new Chat(
                 guid,
                 chatName,
-                creator,
-                creator,
-                true,
+                creator,           // Admin
+                creator,           // Primeiro membro
+                true,              // isGroup = true
                 exitAdminMethodRandom);
 
         groups.add(chat);
-        updatePublicGroupList();
-        updateMyChatsList(creator);
+        updatePublicGroupList();        // Notifica todos os clientes
+        updateMyChatsList(creator);     // Atualiza "Meus Chats" do criador
+        
+        // Registra log na GUI do servidor
+        if (serverGUI != null) {
+            serverGUI.addLog("Novo grupo criado: " + chatName + " por " + creatorUsername);
+        }
     }
 
+    /**
+     * MÉTODO RMI: Solicita entrada em um grupo público.
+     * Adiciona usuário à lista pendingUsers (aguardando aprovação do admin).
+     */
     @Override
     public void createInviteGroup(String userName, Chat chatParam) throws RemoteException {
         User userParam = users.stream().filter(user -> user.getName().equals(userName)).findFirst().orElse(null);
         Chat chat = groups.stream().filter(chats -> chats.getName().equals(chatParam.name)).findFirst().orElse(null);
+        
         Boolean hasInvite = chat.pendingUsers.contains(userParam);
         Boolean isIn = chat.members.contains(userParam);
+        
+        // Adiciona apenas se não estiver na lista pendente nem já for membro
         if (!hasInvite && !isIn) {
             chat.pendingUsers.add(userParam);
             Integer indexChat = groups.indexOf(chat);
@@ -105,26 +197,36 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
         System.err.println("Lista de Pedidos" + chat.pendingUsers);
     }
 
+    /**
+     * MÉTODO RMI: Admin aceita usuário pendente no grupo.
+     * IMPORTANTE PARA APRESENTAÇÃO:
+     * - Remove usuário da lista pendingUsers
+     * - Adiciona à lista members
+     * - Envia callback notifyUserAccepted() ao cliente (RMI bidirecional)
+     * - Atualiza "Meus Chats" do usuário aceito
+     */
     @Override
     public void acceptInviteGroup(String userName, Chat chatParam) throws RemoteException {
+        // Busca o grupo
         Chat chat = groups.stream()
                 .filter(chats -> chats.getName().equals(chatParam.name))
                 .findFirst()
                 .orElse(null);
 
+        // Busca usuário na lista de pendentes
         User userParam = chat.pendingUsers.stream()
                 .filter(user -> user.getName().equals(userName))
                 .findFirst()
                 .orElse(null);
 
         if (userParam != null) {
-            chat.pendingUsers.remove(userParam);
-            chat.members.add(userParam);
+            chat.pendingUsers.remove(userParam);  // Remove da lista pendente
+            chat.members.add(userParam);          // Adiciona como membro
 
             Integer indexChat = groups.indexOf(chat);
             groups.set(indexChat, chat);
 
-            // Notificar o usuário que ele foi aceito no grupo
+            // CALLBACK RMI: Notifica o cliente que ele foi aceito (comunicação bidirecional)
             if (userParam.getClient() != null) {
                 userParam.getClient().notifyUserAccepted(chatParam.name);
             }
@@ -253,11 +355,17 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
     @Override
     public void login(String userName, String password, String hostName, String clientServiceName)
             throws RemoteException, MalformedURLException, NotBoundException, InvalidUserOrPasswordException {
-        if (userCredentials.containsKey(userName) && userCredentials.get(userName).equals(password)) {
+        if (userCredentials.containsKey(userName) && PasswordEncryption.verifyPassword(password, userCredentials.get(userName))) {
             IChatClient nextClient = (IChatClient) Naming.lookup("rmi://" + hostName + "/" + clientServiceName);
             users.addElement(new User(userName, nextClient));
             updateUserList();
+            if (serverGUI != null) {
+                serverGUI.addLog("Usuário " + userName + " conectado");
+            }
         } else {
+            if (serverGUI != null) {
+                serverGUI.addLog("Tentativa de login falhou para: " + userName);
+            }
             throw new InvalidUserOrPasswordException();
         }
     }
@@ -269,7 +377,13 @@ public class ChatServer extends UnicastRemoteObject implements IChatServer {
             throw new UserAlreadyRegisteredException();
         }
 
-        userCredentials.put(userName, password);
+        // Criptografa a senha antes de armazenar
+        String hashedPassword = PasswordEncryption.hashPassword(password);
+        userCredentials.put(userName, hashedPassword);
+        
+        if (serverGUI != null) {
+            serverGUI.addLog("Novo usuário registrado: " + userName);
+        }
     }
 
     @Override

@@ -1,5 +1,21 @@
 package com.edu.utfpr.server;
 
+// ========================================
+// INTERFACE RMI DO SERVIDOR
+// ========================================
+// Esta interface define o CONTRATO entre cliente e servidor.
+// Todos os métodos aqui são REMOTOS (podem ser chamados via RMI).
+// 
+// Principais métodos:
+// - registerUser / login: Autenticação
+// - createChatGroup / createPrivateChat: Criação de chats
+// - sendMessage / sendFile: Comunicação
+// - createInviteGroup / acceptInviteGroup: Sistema de aprovação
+// - getCurrentUsers / getAllGroups: Listagens
+// 
+// Observação: RemoteException DEVE ser declarada em todos os métodos RMI
+// ========================================
+
 import com.edu.utfpr.core.entities.Chat;
 import com.edu.utfpr.core.entities.User;
 import com.edu.utfpr.core.exceptions.InvalidUserOrPasswordException;
@@ -13,6 +29,10 @@ import java.util.List;
 
 import javax.swing.JPanel;
 
+/**
+ * Interface RMI do servidor WhatsUT.
+ * Define todos os métodos remotos que clientes podem invocar.
+ */
 public interface IChatServer extends Remote {
 
         void createChatGroup(String chatName, String creator, boolean exitAdminMethod)
